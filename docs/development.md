@@ -69,19 +69,20 @@ and the exit code. It needs only `git`; no model server, `codegraph`, or
 ## ocr review
 
 Pull requests are reviewed by
-[ocr](https://github.com/alibaba/open-code-review) (OpenAI `gpt-6-luna`,
-medium effort, the same setup as Ludavela) using
+[ocr](https://github.com/alibaba/open-code-review) (Claude Sonnet 5.5,
+medium effort) using
 [`.github/review-prompt.md`](../.github/review-prompt.md) from the base branch as
 background. Findings post inline as `github-actions[bot]`. The workflow needs the
-`OPENAI_API_KEY` repository secret. It runs once per PR (on open, reopen and
-ready-for-review), not on every push. After pushing fixes, review the new head
-by toggling the PR to draft and back: `gh pr ready --undo && gh pr ready`.
+`OCR_CLAUDE_SVC_TOKEN` repository secret. It runs on every push to a non-draft PR.
 Re-running the old job from the Actions tab reviews the old commit, so it does
 not count. Before merging, the latest ocr run must be on the PR's current head.
-Pull requests from forks get no
+Pull requests from forks and Dependabot get no
 secrets, so they are not reviewed by this workflow; review those by hand.
 
-Locally, `git config core.hooksPath .githooks` enables a pre-commit hook that
+To review a branch locally with Claude Opus 5.5, run
+`scripts/ocr-review.sh --from main` (needs `OCR_CLAUDE_SVC_TOKEN` in your shell).
+
+`git config core.hooksPath .githooks` enables a pre-commit hook that
 runs `ocr review` on staged changes and blocks on critical/high findings
 (needs `OPENAI_API_KEY` in your shell and
 `npm i -g @alibaba-group/open-code-review`; without them it skips;

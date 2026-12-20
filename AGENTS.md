@@ -73,13 +73,12 @@ machine, say so in the PR.
 4. Open the PR as a draft, using
    [the PR template](.github/pull_request_template.md). CI runs on drafts.
 5. When CI is green, mark it ready: `gh pr ready`. That starts the ocr review
-   (OpenAI `gpt-6-luna`, findings posted inline by `github-actions[bot]`).
-   A PR from a fork gets no secrets, so ocr does not run on it: the owner
-   reviews it by hand.
+   (Claude Sonnet 5.5, findings posted inline by `github-actions[bot]`).
+   A PR from a fork or Dependabot gets no secrets, so ocr does not run on it:
+   the owner reviews it by hand.
 6. Fix or answer every critical and high finding, reply on each thread, and
-   resolve it. After pushing fixes, review the new head with
-   `gh pr ready --undo && gh pr ready`; re-running the old job reviews the
-   old commit.
+   resolve it. Each push to a ready PR is reviewed again; re-running an old
+   job reviews the old commit.
 7. The owner merges (squash). Agents never merge.
 
 Rules for every branch:
