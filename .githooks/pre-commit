@@ -5,12 +5,12 @@
 #
 # Install once:   git config core.hooksPath .githooks   (also enables pre-push)
 # Skip one commit: git commit --no-verify
-# Model:          OCR_MODEL=<model> git commit   (default: gpt-6-luna, same as CI)
+# Model:          OCR_MODEL=<model> git commit   (default: gpt-6-luna)
 #
 # The key is read from the environment and handed to ocr as env vars, so it is
 # never written to ~/.opencodereview/config.json. It is still visible to the
 # ocr child process (and anything that can read its environment). OPENAI_API_KEY
-# is the key, the same one CI uses.
+# is the key. CI uses Claude instead.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 

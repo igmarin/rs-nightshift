@@ -1,14 +1,9 @@
 name: ocr PR Review
 
-# Same setup as Ludavela: OpenAI gpt-6-luna over the Responses API, posting with
-# the workflow's own token. One review per PR, not one per push: `synchronize`
-# fires on every commit and burns Actions minutes and API spend. The pre-commit
-# hook covers the commits in between. To review the current head after new
-# pushes, toggle the PR to draft and back (`gh pr ready --undo && gh pr ready`).
-# Re-running a finished job does NOT help: it reviews the commit it first ran on.
+# Reviews every push to a non-draft PR. A new push cancels the review in progress.
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -22,18 +17,16 @@ concurrency:
 
 jobs:
   review:
-    # Fork PRs are skipped: GitHub gives them no secrets (no OPENAI_API_KEY) and a
-    # read-only token, so the review could neither run nor post. Never switch this
-    # to pull_request_target.
+    # Fork and Dependabot PRs are skipped: GitHub gives them no Actions secrets.
+    # Never switch to pull_request_target: any fork could then spend the API key.
     if: >-
       github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # The pinned CLI is older than npm latest, so `ocr config` starts a detached
-      # npm self-update that removes the binary before `ocr review` runs: exit 127
-      # (alibaba/open-code-review#703). Keep the pinned version for the whole job.
+      # Stops the pinned CLI from updating itself mid-job (alibaba/open-code-review#703).
       OCR_NO_UPDATE: '1'
     steps:
       # The prompt comes from the base branch, not the PR head: a PR author
@@ -55,18 +48,20 @@ jobs:
             echo "$delim"
           } >> "$GITHUB_OUTPUT"
 
+      # The action does its own full-depth checkout of the PR.
       - name: Run ocr review
-        uses: alibaba/open-code-review@fabbdb296b0d97e2140ada8d54ca7d6d6d1d7ad4 # v1.12.13
+        uses: alibaba/open-code-review@0ec4f613d66e1d291b7d424f154235bebafc58bb # v1.14.16
         with:
-          # Pinned to the release verified on the runner. Bump deliberately.
-          ocr_version: '1.12.13'
-          llm_url: https://api.openai.com/v1/responses
-          llm_auth_token: ${{ secrets.OPENAI_API_KEY }}
-          llm_model: gpt-6-luna
-          # Responses API: gpt-6-luna rejects function tools on /v1/chat/completions.
-          llm_protocol: openai-responses
-          llm_use_anthropic: 'false'
-          llm_extra_body: '{}'
-          github_token: ${{ github.token }}
+          ocr_version: '1.14.16'
+          llm_url: https://api.anthropic.com
+          llm_auth_token: ${{ secrets.OCR_CLAUDE_SVC_TOKEN }}
+          llm_model: claude-sonnet-5-5
+          llm_use_anthropic: 'true'
+          llm_protocol: anthropic
+          # The model's own effort; `effort` below is ocr's review rounds.
+          llm_extra_body: '{"output_config": {"effort": "medium"}}'
           effort: medium
+          # Do not repeat inline comments already posted on the same lines.
+          incremental: 'true'
+          max_tokens_budget: '500000'
           background: ${{ steps.prompt.outputs.text }}
